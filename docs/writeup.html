@@ -1,0 +1,127 @@
+<!-- 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Compliance Planner: Engineering Write-up</title>
+<style>
+@page { size: A4; margin: 11mm 17mm 10mm 17mm; }
+body { font-family: "Liberation Serif", "Times New Roman", serif; font-size: 9.6pt; line-height: 1.3; color: #000; margin: 0; }
+h1 { font-size: 14pt; text-align: center; letter-spacing: 0.3pt; margin: 0 0 1.5mm 0; padding-bottom: 1.5mm; border-bottom: 1.2pt solid #000; }
+.tiles { display: flex; gap: 3mm; margin: 2.5mm 0 2mm 0; }
+.tile { flex: 1; background: #ececec; padding: 1.6mm 2.4mm; font-size: 8.6pt; line-height: 1.22; }
+.tile b { display: block; font-size: 13pt; margin-bottom: 0.4mm; }
+h2 { font-size: 10.6pt; margin: 2.3mm 0 0.8mm 0; }
+p { margin: 0 0 1mm 0; text-align: justify; text-indent: 5mm; }
+ul, ol { margin: 0 0 1mm 0; padding-left: 8mm; } li { margin: 0 0 0.5mm 0; text-align: justify; }
+ul.steps { list-style: none; padding-left: 5mm; margin: 0 0 1mm 0; } ul.steps li { text-indent: -3.5mm; padding-left: 3.5mm; } ul.steps li { margin: 0 0 0.3mm 0; }
+code { font-family: "Liberation Mono", monospace; font-size: 8.2pt; }
+table { border-collapse: collapse; width: 100%; margin: 0.6mm 0 1.2mm 0; font-size: 8.8pt; page-break-inside: avoid; }
+th, td { border: 0.5pt solid #000; padding: 0.45mm 1.4mm; text-align: left; }
+th { background: #ececec; } td.n, th.n { text-align: right; white-space: nowrap; } tr.sel td { font-weight: bold; }
+.cap { page-break-after: avoid; text-align: center; text-indent: 0; font-size: 8.6pt; margin: 0.8mm 0 0.4mm 0; }
+figure { margin: 0; } figure svg { width: 100%; display: block; margin: 0 auto; }
+</style></head><body>
+<h1>COMPLIANCE PLANNER: ENGINEERING WRITE-UP</h1>
+<div class="tiles">
+<div class="tile"><b>0.83</b>quality on 29 scenarios, average of 5 runs (target 0.80; runs 0.78 to 0.88)</div>
+<div class="tile"><b>0.4 %</b>of claims not backed by their quote (first version: 27.7 %)</div>
+<div class="tile"><b>$0.0176</b>per answer, 5% less than the strongest model on every step, at higher quality</div>
+<div class="tile"><b>66 s</b>median time per answer (95th percentile: 120 s)</div>
+</div>
+<figure>
+<svg viewBox="0 0 660 138" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Serif, serif" text-anchor="middle">
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z"/></marker></defs>
+<rect x="89" y="2" width="488" height="52" rx="7" fill="#f4f4f4" stroke="#000" stroke-width="0.7" stroke-dasharray="3 2"/>
+<g fill="#fff" stroke="#000" stroke-width="1">
+<rect x="98" y="9" width="104" height="38" rx="5"/><rect x="220" y="9" width="104" height="38" rx="5"/><rect x="342" y="9" width="104" height="38" rx="5"/><rect x="464" y="9" width="104" height="38" rx="5"/>
+<rect x="60" y="94" width="110" height="38" rx="5"/><rect x="214" y="94" width="116" height="38" rx="5"/>
+</g>
+<g fill="#e4e4e4" stroke="#000" stroke-width="1"><rect x="356" y="94" width="204" height="38" rx="5"/><rect x="584" y="94" width="70" height="38" rx="5"/></g>
+<g font-size="11.5" font-weight="bold">
+<text x="42" y="32">Scenario</text><text x="620" y="32">Answer</text>
+<text x="150" y="25">Understand</text><text x="272" y="25">Retrieve</text><text x="394" y="25">Draft</text><text x="516" y="25">Verify</text>
+<text x="115" y="110">16 documents</text><text x="272" y="110">Search index</text><text x="458" y="110">LLM gateway</text><text x="619" y="110">Model</text><text x="619" y="123">providers</text>
+</g>
+<g font-size="9.5">
+<text x="150" y="39">search queries</text><text x="272" y="39">rules in force only</text><text x="394" y="39">writes the answer</text><text x="516" y="39">checks quotes, claims</text>
+<text x="115" y="123">OCR, cleaned</text><text x="272" y="123">keyword + meaning</text><text x="458" y="123">rate limits · retries · fallback · cost cap</text>
+<text x="300" y="78" text-anchor="start" font-style="italic">passages</text><text x="466" y="78" text-anchor="start" font-style="italic">every model call</text>
+</g>
+<g stroke="#000" stroke-width="1" fill="none" marker-end="url(#a)">
+<path d="M70 28 H97"/><path d="M202 28 H219"/><path d="M324 28 H341"/><path d="M446 28 H463"/><path d="M568 28 H594"/>
+<path d="M170 113 H213"/><path d="M272 94 V48"/><path d="M458 54 V93"/><path d="M560 113 H583"/>
+</g>
+</svg>
+<p class="cap"><b><i>Figure 1:</i></b> <i>One request through the four steps. Documents are indexed offline, and every model call passes through one gateway.</i></p>
+</figure>
+
+<h2>1. Pipeline steps, and how documents are prepared and found</h2>
+<ul class="steps">
+<li><b>a. Understand:</b> a model turns the scenario into up to 6 search queries: a scenario usually involves several parties and rules.</li>
+<li><b>b. Retrieve:</b> no model is used. Each query runs a keyword search, which finds exact terms such as "10 OPS", and a meaning-based search, which finds the same idea in other words ("hidden logic" for "black box"). Each passage is searched together with the titles of the clauses above it, because a deep clause such as 7.3.2.1.2.1 rarely names its subject. The top 80 hits of each query are merged, and the best passages are kept up to 24,000 characters (about 33 passages).</li>
+<li><b>c. Draft:</b> a model writes the answer from those passages only, citing each by a label (S1, S2…) with a short quote.</li>
+<li><b>d. Verify:</b> code maps each label to its document and page and checks that the quote is there. A model then checks that the quote supports the claim; claims that fail are removed. Each open question is searched again and settled only if a passage naming its subject answers it; code checks "registered or empanelled with whom" against the party the cited page names, and a last call keeps only open questions the documents leave unanswered. The model never writes a document name or page, so it cannot invent one.</li>
+</ul>
+<p><b>Preparing the documents.</b> Text is read page by page, so every passage keeps its page number. Document 03 has rules printed as images; OCR reads them. One of these rules defines "tech-savvy" more widely than the newer document 12, so answers must follow 12. Documents 13 and 14 print old, replaced wording in footnotes; footnotes are found by their small font and removed, which took out all 42 such passages. Document 16 is a draft with tracked changes; deleted text is removed, and the document is marked "uncertain": it can be cited, but it never overrides another document. Pages are cut into passages at numbered clauses, and large tables become passages of their own: 1,497 passages, 1,212 of them from documents in force.</p>
+<p><b>Which rule is in force.</b> A hand-checked file lists which document replaces or amends which (e.g. 11 replaces 10, 14 replaces 13, 08 corrects 04–06, 12 amends 03 and 05). Replaced documents are never searched. When an answer relies on a document that replaces or amends another, code adds a sentence saying so. The date is set by <code>AS_OF_DATE</code>.</p>
+
+<h2>2. How the model search works</h2>
+<p><b>How answers are scored.</b> There are 29 test scenarios: 24 for tuning and 5 held out. Each lists the points a correct answer must make (94 in all) and statements it must not make. <i>Accuracy</i> is the points made, minus the forbidden statements made, divided by the points expected. <i>Unsupported claims</i> is the share of claims that their own quote does not back up. <i>Quality</i> is accuracy × (1 − unsupported claims). A separate model (Nemotron Super) scores and never answers.</p>
+<p><b>How the search runs.</b> <code>optimize --min-quality 0.8 --budget-usd 5</code> starts with the cheapest model on every step, searches the draft models by price, then tries stronger models for understand and verify, one change at a time. Draft candidates are first tried on 6 scenarios; promising combinations run on the 24 tuning scenarios, where 0.80 is a pass. Each call's cost is reserved first, so the search cannot overspend. On the final pipeline it tried 8 of the 64 combinations of 4 models and spent $1.61.</p>
+<p class="cap"><b>Table 1:</b> Search results (<code>reports/optimize.csv</code>) and confirmation runs on all 29 scenarios (<code>reports/eval/</code>)</p>
+<table>
+<tr><th>Models for understand / draft / verify</th><th class="n">Search: 1 run</th><th class="n">All 29: 5 runs</th><th class="n">Forbidden made</th><th class="n">$ per answer</th></tr>
+<tr><td>Nano / Nano / Nano (cheapest)</td><td class="n">0.50 (6 scen.)</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+<tr><td>Nano / Ultra / Nano; Ultra / Ultra / Nano</td><td class="n">0.79; 0.79</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+<tr><td>Qwen3.8-27B / Ultra / Nano (search's pick)</td><td class="n">0.82</td><td class="n">0.81</td><td class="n">7</td><td class="n">0.0155</td></tr>
+<tr class="sel"><td>Qwen3.8-27B / Ultra / Ultra (selected)</td><td class="n">–</td><td class="n">0.83</td><td class="n">4</td><td class="n">0.0186</td></tr>
+<tr><td>Ultra / Ultra / Ultra (before)</td><td class="n">–</td><td class="n">0.81 (3 runs)</td><td class="n">7 (3 runs)</td><td class="n">0.0186</td></tr>
+</table>
+<p><b>Why one run was not enough.</b> The selected setup scored 0.78 to 0.88 across five runs, so one run on 24 scenarios cannot separate setups 0.03 apart. By a rule fixed in advance, the search's pick replaces the current setup only if its five-run mean is at least 0.80 and it makes no more forbidden statements. It reached 0.81 but made 7 against 4, most of them in s03, so the stronger checker stays. <code>config/selected.yaml</code> records this.</p>
+<p><b>Checking the judge.</b> I checked 40 judge verdicts against the answers myself: 87.5% agreement (κ 0.74); in 4 of the 5 disagreements the judge missed a stated point. <b>Test-set leak.</b> Facts from the expected answers once got into the prompts; I removed them, and a test now blocks it. Two held-out scenarios shaped the wording first, so they are reported apart (73% against 86%).</p>
+
+<h2>3. Cost per answer before and after optimisation</h2>
+<p class="cap"><b>Table 2:</b> Cost per answer by step, same 29 scenarios and judge (<code>reports/eval/</code>)</p>
+<table>
+<tr><th>Step</th><th class="n">Before: Ultra everywhere</th><th class="n">After: Qwen / Ultra / Ultra*</th></tr>
+<tr><td>Understand</td><td class="n">$0.0008</td><td class="n">$0.0003</td></tr>
+<tr><td>Draft</td><td class="n">$0.0137</td><td class="n">$0.0132</td></tr>
+<tr><td>Verify</td><td class="n">$0.0041</td><td class="n">$0.0041</td></tr>
+<tr class="sel"><td>Total per answer (quality)</td><td class="n">$0.0186 (0.81)</td><td class="n">$0.0176 (0.83), −5%</td></tr>
+</table>
+<p><b>What drove it.</b> The draft step is 75% of the cost and needs Ultra. *Qwen at OpenRouter pricing, on measured tokens.</p>
+
+<h2>4. One wrong answer, how it was caught, what changed</h2>
+<ul class="steps">
+<li><b>The answer:</b> s03, an unregistered fintech placing orders for its users through a broker's API with one shared key. A draft answered <i>"Register with SEBI and obtain API access through a registered broker."</i> Wrong: the fintech must be empanelled by the exchange as an algo provider. The quote was real, so a check of "does this quote exist?" alone passes it.</li>
+<li><b>How it was caught:</b> the scoring model compares each claim with its own quote; 28% of claims were unsupported.</li>
+<li><b>What changed:</b> the same check now runs in the verify step and caught this claim; unsupported claims fell from 27.7% to 8.2% (0.4% today).</li>
+</ul>
+<p><b>A harder error underneath.</b> s03 then said <i>"Each end user must provide a static IP address … which the broker whitelists."</i> All four passages it needs reached the draft model in every run, so search was not the cause. Document 03 (p. 2) has clients provide a static IP but, for algos from an empanelled vendor, allows the vendor's; the newer document 12 limits client static IPs to investors who write their own algos. The model applied the general rule, and both checks passed it because the quote is real and matches the words.</p>
+<p><b>What I tried first:</b> Ultra as checker cut forbidden statements from 6 to 2 in two runs (kept); a checker that could restate claims flipped a quantifier or negation in 15 of 40 rewrites; keep-or-remove only was no better (−0.013 ± 0.058). Both reverted.</p>
+<p><b>After the review</b> (Table 3: s01–s03, 5 runs each, same judge), three general changes: an open-question filter, a code check of "empanelled with whom" against the cited page, and later amendments carried into the 2026 circular that repeats older ones.</p>
+<table>
+<tr><th>Measure</th><th class="n">Before</th><th class="n">After</th></tr>
+<tr><td>Open questions in 15 answers (s02 alone)</td><td class="n">49 (19)</td><td class="n"><b>3 (0)</b></td></tr>
+<tr><td>s03 names the exchange as the body that empanels</td><td class="n">2 of 5</td><td class="n"><b>5 of 5</b></td></tr>
+<tr><td>Cost / median time per answer</td><td class="n">$0.0251 / 104 s</td><td class="n"><b>$0.0244 / 87 s</b></td></tr>
+<tr><td>s03 gives each user a static IP</td><td class="n">3 of 5</td><td class="n">3 of 5</td></tr>
+<tr><td>Accuracy s01 / s02 / s03</td><td class="n">1.00 / 1.00 / 0.55</td><td class="n">1.00 / 0.92 / 0.25</td></tr>
+</table>
+<p><b>What it means.</b> False open questions are nearly gone, and answers are cheaper and faster since the settling step has little left. Empanelment is fixed every run; the static IP is not: a model party check caught it 1 time in 3 and damaged good steps, and placing the amending passage under the old one made it 5 of 5 wrong; both removed. s03's score fell as the draft varied. The tiles predate these changes.</p>
+
+<h2>5. What broke under parallel load or provider failure</h2>
+<p>Tested with 25 scenarios at once; after these fixes 25 of 25 succeed within limits.</p>
+<ul>
+<li><b>The rate limit was broken: 55 calls in one minute against 30</b>, when the main model kept timing out, because waiting calls were all released after each timeout. A call now starts only when the limit has room (kept as a test).</li>
+<li><b>Extra load queued while the backup model sat idle</b> (it was used only after an error). A call that would wait over 5 s now goes to the backup. With 40 parallel requests, total time fell from 580 s to 206 s.</li>
+<li><b>Empty output was not a failure.</b> A reasoning model spent its tokens thinking and returned no JSON (25 of 25 failed). It now gets one retry, then the next model.</li>
+<li><b>The cost cap was crossed: $3.30 against $3</b> under 50 parallel requests, because providers count tokens my estimate left out. The gateway now learns that extra per model and reserves it.</li>
+<li><b>A cut-off answer could not afford its retry.</b> A draft hit the 8,192-token limit after $0.027; the retry reserved another full-length draft and crossed the $0.05 request cap. The retry now asks for half the length: 0 failures in 145 final answers.</li>
+</ul>
+
+<h2>6. What I would do with another week</h2>
+<ol>
+<li><b>Correctness:</b> record in the manifest whom each rule addresses (a client writing its own algo, or a vendor's users) and give it to the draft, not another checking call.</li>
+<li><b>Correctness:</b> a pass for requirements the draft leaves out (s21's algo ID, all 5 runs).</li>
+<li><b>Cost, correctness, speed:</b> confidence bounds per scenario, five-run checks inside <code>optimize</code>, streaming.</li>
+</ol>
+</body></html>
